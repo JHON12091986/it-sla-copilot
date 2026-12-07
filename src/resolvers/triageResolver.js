@@ -54,8 +54,8 @@ resolver.define("triageIssue", async (req) => {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-  const p1Matches = text.match(/(down|outage|caido|caida|critico|critica|security|seguridad|produccion)/g) || [];
-  const p2Matches = text.match(/(degraded|slow|lento|error|timeout|sla|breach|bloqueo|conexiones)/g) || [];
+  const p1Matches = text.match(/\b(?:down|outage|caido|caida|critico|critica|security|seguridad|ransomware|data loss)\b/g) || [];
+  const p2Matches = text.match(/\b(?:degraded|slow|lento|error|timeout|sla|breach|bloqueo|conexiones)\b/g) || [];
 
   const severity = p1Matches.length > 0 ? "P1" : p2Matches.length > 0 ? "P2" : "P3";
   const signals = p1Matches.length > 0 ? p1Matches.length : p2Matches.length;
@@ -85,6 +85,13 @@ resolver.define("triageIssue", async (req) => {
     )
   );
 
+  const recommendedAction =
+    riskScore >= 75 || slaMarginMinutes < 0
+      ? "Escalar de inmediato a guardia de infraestructura, aplicar runbook de contingencia y revisar activos vinculados."
+      : riskScore >= 45
+      ? "Priorizar en cola activa y validar dependencias críticas antes de que se reduzca más el margen de SLA."
+      : "Procesar en cola estándar y registrar contexto técnico en la base de conocimiento.";
+
   const actionPlan = [
     severity === "P1" || slaRisk === "HIGH"
       ? "Notificar de inmediato a guardia de infraestructura y abrir canal de incidente activo."
@@ -107,6 +114,7 @@ resolver.define("triageIssue", async (req) => {
     estimatedFixMinutes,
     slaMarginMinutes,
     similarIncidents,
+    recommendedAction,
     actionPlan,
   };
 });
