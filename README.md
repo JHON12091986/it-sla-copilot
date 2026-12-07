@@ -1,11 +1,22 @@
-# IT-SLA & Asset Triage Copilot
+﻿# IT-SLA & Asset Triage Copilot
 
-Copilot modular de trijaje de incidentes TI, evaluacion de riesgo de SLA, calculo de margen de resolucion y similitud historica, disenado para reutilizarse entre *Codegeist 2026*, *Deskathon** y *HackerRank Orchestrate*. 
+Motor modular de triaje de incidentes TI, evaluación de riesgo de SLA, cálculo de margen de resolución, confianza estimada, búsqueda de incidentes similares y generación de plan de acción, acompañado de una API en FastAPI, consola web y módulo para Atlassian Forge (`jira:issuePanel`).
 
-## Arquitectura rapida
+## Estructura principal
+- `python_core/triage_engine.py`: núcleo de evaluación de severidad (`P1`/`P2`/`P3`), `riskScore`, `slaRisk`, `confidence`, `similarIncidents` y `actionPlan`.
+- `python_core/api.py`: servicio FastAPI con `GET /health`, `GET /`, `POST /triage` y `POST /triage/batch` (`summaryStats`).
+- `static/ui/index.html`: interfaz web para evaluar tickets individuales o lotes de muestra.
+- `src/resolvers/triageResolver.js` y `manifest.yml`: integración con Atlassian Forge (`nodejs22.x`).
+- `tests/`: pruebas unitarias (`test_triage_engine.py` y `test_api.py`).
 
-- python_core/triage_engine.py: Nucleo de severidad (P2-P3), puntaje de riesgo (0-100), estimacion de tiempo de resolucion (estimatedFixMinutes), margen de SL= (slaMarginMinutes) y similitud con incidentes previos.
-- python_core/api.py: Servicio FastAPI (GET /, GET /health, POST /triage) y entrega de interfaz web.
-- static/ui/index.html: Consola web interactiva para pruebas y demos.
--src/triage/engine.js & src/resolvers/triageResolver.js: Logica de triaje y resolver base para Atlassian Forge.
-- manifest.yml: Configuracion de modulos y permisos de Atlassian Forge.
+## Pruebas locales
+~~~powershell
+python -m unittest discover -s tests -v
+~~~
+
+## Ejecutar API y consola web local
+~~~powershell
+Set-Location python_core
+python -m uvicorn api:app --reload --host 127.0.0.1 --port 8000
+~~~
+Luego abre `http://127.0.0.1:8000`.
