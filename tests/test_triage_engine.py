@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 
-ROOT_DIR = Path(__fil__).resolve().parent.parent
+ROOT_DIR = Path(__file__).resolve().parent.parent
 PYTHON_CORE = ROOT_DIR / "python_core"
 if str(PYTHON_CORE) not in sys.path:
     sys.path.insert(0, str(PYTHON_CORE))
