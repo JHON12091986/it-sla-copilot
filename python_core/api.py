@@ -1,34 +1,26 @@
-﻿from pathlib import Path
-from typing import Any, Dict, List, Optional
+﻿from typing import Any, Dict, List
+from pathlib import Path
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
+
 from triage_engine import triage_ticket
 
-app = FastAPI(title="Modular AI Triage Core", version="0.3.0")
+app = FastAPI(title="IT-SLA & Asset Triage Copilot API", version="0.2.0")
+
 UI_PATH = Path(__file__).resolve().parent.parent / "static" / "ui" / "index.html"
 
 
-class HistoryItem(BaseModel):
-    id: str = "INC-REF"
-    summary: str = ""
-    description: str = ""
-    resolution: str = "Revisar runbook previo."
-
-
 class TriageRequest(BaseModel):
-    summary: str = ""
+    summary: str = Field(..., min_length=1)
     description: str = ""
     assetCriticality: str = "medium"
     minutesRemaining: int = 120
-    history: Optional[List[HistoryItem]] = None
+    history: List[Dict[str, Any]] | None = None
 
 
-@app.get("/")
-def ui_home():
-    if UI_PATH.exists():
-        return FileResponse(UI_PATH)
-    return {"status": "ok", "message": "UI not found"}
+class BatchTriageRequest(BaseModel):
+    tickets: List[TriageRequest]
 
 
 @app.get("/health")
@@ -36,7 +28,22 @@ def health() -> Dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/", response_class=HTMLResponse)
+def serve_ui() -> HTMLResponse:
+    if UI_PATH.exists():
+        return HTMLResponse(content=UI_PATH.read_text(encoding="utf-8"))
+    return HTMLResponse(content="<h1>IT-SLA & Asset Triage Copilot</h1><p>UI no encontrada.</p>")
+
+
 @app.post("/triage")
-def run_triage(req: TriageRequest) -> Dict[str, Any]:
-    payload = req.model_dump()
-    return triage_ticket(payload)
+def create_triage(payload: TriageRequest) -> Dict[str, Any]:
+    return triage_ticket(payload.model_dump())
+
+
+@app.post("/triage/batch")
+def create_batch_triage(payload: BatchTriageRequest) -> Dict[str, Any]:
+    results = [triage_ticket(item.model_dump()) for item in payload.tickets]
+    return {
+        "count": len(results),
+        "results": results,
+    }
