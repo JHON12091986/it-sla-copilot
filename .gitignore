@@ -1,0 +1,10 @@
+﻿node_modules/
+npm-cache/
+npm-global/
+node-24/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.zip
+*.msi

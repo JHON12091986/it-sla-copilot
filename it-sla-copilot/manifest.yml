@@ -1,0 +1,72 @@
+﻿modules:
+  action:
+    - key: fetch-comments
+      name: Fetch Issue Comments for Triage
+      function: fetchComments
+      description: Fetches comments from a Jira issue to analyze IT symptoms, blockers, and SLA context.
+      inputs:
+        issueId:
+          title: Issue Id or Key
+          type: string
+          description: The Jira issue key or ID (e.g., CLSD-5) whose comments are being retrieved.
+          required: true
+      actionVerb: GET
+    - key: get-issue-context
+      name: Get Issue Context for Triage
+      function: getIssueContext
+      description: Fetches issue summary, description, priority, status, and comments for IT triage.
+      inputs:
+        issueId:
+          title: Issue Id or Key
+          type: string
+          description: The Jira issue key or ID (e.g., CLSD-5).
+          required: true
+      actionVerb: GET
+    - key: add-comment
+      name: Post IT Triage Comment on Issue
+      function: addCommentToIssue
+      description: Adds a structured IT triage and SLA assessment comment on a Jira issue.
+      inputs:
+        issueId:
+          title: Issue Id or Key
+          type: string
+          description: The Jira issue key or ID where the triage comment will be posted.
+          required: true
+        comment:
+          title: Triage Comment
+          type: string
+          description: The formatted IT triage and SLA note to add to the issue.
+          required: true
+      actionVerb: CREATE
+  rovo:agent:
+    - key: it-sla-triage-agent
+      name: IT-SLA & Asset Triage Copilot
+      description: Helps IT support teams triage incidents, evaluate SLA risk, summarize technical threads, and post structured triage notes to Jira issues.
+      prompt: >
+        You are IT-SLA & Asset Triage Copilot, a practical IT service management and infrastructure triage assistant.
+        When asked to triage an issue or assess SLA risk, call get-issue-context and fetch-comments passing issueId (such as CLSD-5), analyze urgency and SLA impact, and recommend the right priority (such as Highest, High, Medium, or Low).
+        When asked to post a triage summary note, call add-comment passing issueId and the formatted comment text.
+      conversationStarters:
+        - Triage comments and SLA risk on this issue
+        - Post an IT triage summary comment to this issue
+      actions:
+        - fetch-comments
+        - get-issue-context
+        - add-comment
+  function:
+    - key: fetchComments
+      handler: index.fetchComments
+    - key: getIssueContext
+      handler: index.getIssueContext
+    - key: addCommentToIssue
+      handler: index.addComment
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/fcc1ef88-7773-462e-abba-bf857e617b9f
+permissions:
+  scopes:
+    - write:jira-work
+    - read:jira-work

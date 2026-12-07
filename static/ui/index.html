@@ -1,0 +1,82 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT-SLA & Asset Triage Copilot</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
+    .container { max-width: 920px; margin: 0 auto; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    label { display: block; font-size: 13px; color: #cbd5e1; margin-top: 10px; margin-bottom: 4px; }
+    input, textarea, select { width: 100%; box-sizing: border-box; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 10px; }
+    button { margin-top: 14px; background: #2563eb; color: white; border: none; border-radius: 8px; padding: 12px 18px; font-weight: 600; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+    .HIGH { background: #dc2626; color: #fff; }
+    .MEDIUM { background: #d97706; color: #fff; }
+    .LOW { background: #16a34a; color: #fff; }
+    pre { background: #090d16; padding: 14px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>IT-SLA & Asset Triage Copilot</h1>
+    <p>Motor modular de triaje, riesgo de SLA, margen de resolución y similitud histórica.</p>
+    <div class="card">
+      <label for="summary">Resumen del incidente</label>
+      <input id="summary" value="Servidor principal caído por timeout en BD" />
+      <label for="description">Descripción y contexto</label>
+      <textarea id="description" rows="3">Riesgo de breach de SLA en nodo crítico de producción</textarea>
+      <label for="criticality">Criticidad del activo</label>
+      <select id="criticality">
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+        <option value="critical" selected>Critical</option>
+      </select>
+      <label for="minutes">Minutos restantes de SLA</label>
+      <input id="minutes" type="number" value="25" />
+      <button onclick="runTriage()">Evaluar Triaje</button>
+    </div>
+    <div id="result" class="card" style="display:none;">
+      <div id="summaryBadges"></div>
+      <p id="actionText"></p>
+      <pre id="jsonOut"></pre>
+    </div>
+  </div>
+  <script>
+    async function runTriage() {
+      const payload = {
+        summary: document.getElementById("summary").value,
+        description: document.getElementById("description").value,
+        assetCriticality: document.getElementById("criticality").value,
+        minutesRemaining: Number(document.getElementById("minutes").value || 120),
+        history: [
+          {
+            id: "INC-104",
+            summary: "Timeout en base de datos de producción por pool saturado",
+            description: "Servidor crítico lento y con caída de conexiones",
+            resolution: "Reiniciar pool de conexiones y escalar réplica de lectura."
+          }
+        ]
+      };
+      const res = await fetch("/triage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      const t = data.triage;
+      document.getElementById("result").style.display = "block";
+      document.getElementById("summaryBadges").innerHTML =
+        `<span class="badge ${t.slaRisk}">SLA RISK: ${t.slaRisk}</span> ` +
+        `<strong>Severidad:</strong> ${t.severity} | ` +
+        `<strong>Risk Score:</strong> ${t.riskScore}/100 | ` +
+        `<strong>Margen SLA:</strong> ${t.slaMarginMinutes} min (ETA: ${t.estimatedFixMinutes} min)`;
+      document.getElementById("actionText").innerHTML = `<strong>Acción recomendada:</strong> ${t.recommendedAction}`;
+      document.getElementById("jsonOut").textContent = JSON.stringify(data, null, 2);
+    }
+  </script>
+</body>
+</html>
