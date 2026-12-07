@@ -61,6 +61,39 @@ def find_similar_incidents(
     return matches[:3]
 
 
+def _build_action_plan(
+    severity: str,
+    sla_risk: str,
+    sla_margin_minutes: int,
+    similar: List[Dict[str, Any]],
+) -> List[str]:
+    steps: List[str] = []
+
+    if severity == "P1" or sla_risk == "HIGH":
+        steps.append("Notificar de inmediato a guardia de infraestructura y abrir canal de incidente activo.")
+    elif severity == "P2" or sla_risk == "MEDIUM":
+        steps.append("Asignar a ingeniero de soporte nivel 2 y fijar seguimiento preventivo de SLA.")
+    else:
+        steps.append("Encolar en flujo estándar y validar ventana de mantenimiento programado.")
+
+    if sla_margin_minutes < 0:
+        steps.append(
+            f"SLA en riesgo de breach por {abs(sla_margin_minutes)} min: solicitar excepción o reasignación prioritaria."
+        )
+    else:
+        steps.append(f"Margen estimado de SLA disponible: {sla_margin_minutes} min.")
+
+    if similar:
+        top = similar[0]
+        steps.append(
+            f"Aplicar referencia {top['id']} (similitud {top['similarity']}): {top['resolutionHint']}"
+        )
+    else:
+        steps.append("Capturar métricas base, logs recientes y dependencias del activo antes de aplicar cambios.")
+
+    return steps
+
+
 def evaluate_triage(
     summary: str = "",
     description: str = "",
@@ -71,12 +104,18 @@ def evaluate_triage(
     raw_text = f"{summary} {description}".strip()
     norm_text = _normalize_text(raw_text)
 
-    if P1_PATTERN.search(norm_text):
+    p1_hits = P1_PATTERN.findall(norm_text)
+    p2_hits = P2_PATTERN.findall(norm_text)
+
+    if p1_hits:
         severity = "P1"
-    elif P2_PATTERN.search(norm_text):
+        signal_count = len(p1_hits)
+    elif p2_hits:
         severity = "P2"
+        signal_count = len(p2_hits)
     else:
         severity = "P3"
+        signal_count = 0
 
     asset_key = (asset_criticality or "medium").strip().lower()
     asset_weight = ASSET_WEIGHTS.get(asset_key, 25)
@@ -110,14 +149,19 @@ def evaluate_triage(
         sla_risk = "LOW"
         recommended_action = "Procesar en cola estándar y registrar contexto técnico en la base de conocimiento."
 
+    confidence = min(0.99, round(0.55 + (0.08 * min(signal_count, 3)) + (0.12 if similar else 0.0) + (0.08 if asset_key in ("high", "critical") else 0.0), 2))
+    action_plan = _build_action_plan(severity, sla_risk, sla_margin_minutes, similar)
+
     return {
         "severity": severity,
         "riskScore": risk_score,
         "slaRisk": sla_risk,
+        "confidence": confidence,
         "estimatedFixMinutes": estimated_fix_minutes,
         "slaMarginMinutes": sla_margin_minutes,
         "similarIncidents": similar,
         "recommendedAction": recommended_action,
+        "actionPlan": action_plan,
     }
 
 
