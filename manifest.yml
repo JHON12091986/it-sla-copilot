@@ -1,4 +1,4 @@
-﻿modules:
+modules:
   jira:issuePanel:
     - key: it-sla-asset-triage-panel
       resolver:
@@ -9,7 +9,7 @@
     - key: resolver
       handler: resolvers/triageResolver.handler
 app:
-  id: ari:cloud:ecosystem::app/REPLACE-WITH-YOUR-APP-ID
+  id: ari:cloud:ecosystem::app/772b737b-b701-4604-b5e0-68a4f73d85a1
 permissions:
   scopes:
     - read:jira-work
