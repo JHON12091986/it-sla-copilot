@@ -9,11 +9,11 @@ ASSET_WEIGHTS = {"low": 10, "medium": 25, "high": 45, "critical": 65}
 BASE_ETA_MINUTES = {"P1": 35, "P2": 90, "P3": 240}
 
 P1_PATTERN = re.compile(
-    r"(down|outage|caido|caida|critico|critica|security|seguridad|ransomware|data loss|produccion)",
+    r"\b(?:down|outage|caido|caida|critico|critica|security|seguridad|ransomware|data loss|produccion)\b",
     re.IGNORECASE,
 )
 P2_PATTERN = re.compile(
-    r"(degraded|slow|lento|error|timeout|sla|breach|bloqueo|conexiones)",
+    r"\b(?:degraded|slow|lento|error|timeout|sla|breach|bloqueo|conexiones)\b",
     re.IGNORECASE,
 )
 

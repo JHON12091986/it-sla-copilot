@@ -6,16 +6,24 @@
   <title>IT-SLA & Asset Triage Copilot</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
-    .container { max-width: 920px; margin: 0 auto; }
+    .container { max-width: 960px; margin: 0 auto; }
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
     label { display: block; font-size: 13px; color: #cbd5e1; margin-top: 10px; margin-bottom: 4px; }
     input, textarea, select { width: 100%; box-sizing: border-box; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 10px; }
-    button { margin-top: 14px; background: #2563eb; color: white; border: none; border-radius: 8px; padding: 12px 18px; font-weight: 600; cursor: pointer; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    button { background: #2563eb; color: white; border: none; border-radius: 8px; padding: 12px 18px; font-weight: 600; cursor: pointer; }
     button:hover { background: #1d4ed8; }
+    button.secondary { background: #0f766e; }
+    button.secondary:hover { background: #0d9488; }
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; }
     .HIGH { background: #dc2626; color: #fff; }
     .MEDIUM { background: #d97706; color: #fff; }
     .LOW { background: #16a34a; color: #fff; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; }
+    .stat-label { font-size: 12px; color: #94a3b8; }
+    .stat-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .batch-item { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
     ol { padding-left: 20px; line-height: 1.5; }
     pre { background: #090d16; padding: 14px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
   </style>
@@ -23,7 +31,7 @@
 <body>
   <div class="container">
     <h1>IT-SLA & Asset Triage Copilot</h1>
-    <p>Motor modular de triaje, riesgo de SLA, margen de resolución, confianza y plan de acción.</p>
+    <p>Motor modular de triaje, riesgo de SLA, margen de resolución, confianza, similitud histórica y plan de acción.</p>
     <div class="card">
       <label for="summary">Resumen del incidente</label>
       <input id="summary" value="Servidor principal caído por timeout en BD" />
@@ -38,8 +46,12 @@
       </select>
       <label for="minutes">Minutos restantes de SLA</label>
       <input id="minutes" type="number" value="25" />
-      <button onclick="runTriage()">Evaluar Triaje</button>
+      <div class="actions">
+        <button onclick="runTriage()">Evaluar Triaje</button>
+        <button class="secondary" onclick="runBatchSample()">Evaluar Lote de Muestra (/triage/batch)</button>
+      </div>
     </div>
+
     <div id="result" class="card" style="display:none;">
       <div id="summaryBadges"></div>
       <p id="actionText"></p>
@@ -49,22 +61,31 @@
       </div>
       <pre id="jsonOut"></pre>
     </div>
+
+    <div id="batchResult" class="card" style="display:none;">
+      <h2>Resumen de Lote (summaryStats)</h2>
+      <div id="batchStats" class="stats-grid"></div>
+      <div id="batchItems"></div>
+      <pre id="batchJsonOut"></pre>
+    </div>
   </div>
   <script>
+    const SAMPLE_HISTORY = [
+      {
+        id: "INC-104",
+        summary: "Timeout en base de datos de producci\u00f3n por pool saturado",
+        description: "Servidor cr\u00edtico lento y con ca\u00edda de conexiones",
+        resolution: "Reiniciar pool de conexiones y escalar r\u00e9plica de lectura."
+      }
+    ];
+
     async function runTriage() {
       const payload = {
         summary: document.getElementById("summary").value,
         description: document.getElementById("description").value,
         assetCriticality: document.getElementById("criticality").value,
         minutesRemaining: Number(document.getElementById("minutes").value || 120),
-        history: [
-          {
-            id: "INC-104",
-            summary: "Timeout en base de datos de producción por pool saturado",
-            description: "Servidor crítico lento y con caída de conexiones",
-            resolution: "Reiniciar pool de conexiones y escalar réplica de lectura."
-          }
-        ]
+        history: SAMPLE_HISTORY
       };
       const res = await fetch("/triage", {
         method: "POST",
@@ -81,10 +102,62 @@
         `<strong>Risk Score:</strong> ${t.riskScore}/100 | ` +
         `<strong>Confianza:</strong> ${confPct}% | ` +
         `<strong>Margen SLA:</strong> ${t.slaMarginMinutes} min (ETA: ${t.estimatedFixMinutes} min)`;
-      document.getElementById("actionText").innerHTML = `<strong>Acción recomendada:</strong> ${t.recommendedAction}`;
+      document.getElementById("actionText").innerHTML = `<strong>Acci\u00f3n recomendada:</strong> ${t.recommendedAction}`;
       const planItems = (t.actionPlan || []).map(step => `<li>${step}</li>`).join("");
       document.getElementById("planList").innerHTML = planItems;
       document.getElementById("jsonOut").textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function runBatchSample() {
+      const batchPayload = {
+        tickets: [
+          {
+            summary: document.getElementById("summary").value || "Ca\u00edda de servicio cr\u00edtico",
+            description: document.getElementById("description").value || "Riesgo de breach de SLA",
+            assetCriticality: document.getElementById("criticality").value || "critical",
+            minutesRemaining: Number(document.getElementById("minutes").value || 25),
+            history: SAMPLE_HISTORY
+          },
+          {
+            summary: "Conexiones lentas y timeout intermitente en API de reportes",
+            description: "Degradaci\u00f3n en cola de consultas con SLA ajustado",
+            assetCriticality: "high",
+            minutesRemaining: 75,
+            history: SAMPLE_HISTORY
+          },
+          {
+            summary: "Actualizaci\u00f3n de documentaci\u00f3n de inventario de activos",
+            description: "Tarea rutinaria sin impacto en producci\u00f3n",
+            assetCriticality: "low",
+            minutesRemaining: 480,
+            history: SAMPLE_HISTORY
+          }
+        ]
+      };
+      const res = await fetch("/triage/batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(batchPayload)
+      });
+      const data = await res.json();
+      const s = data.summaryStats || {};
+      document.getElementById("batchResult").style.display = "block";
+      document.getElementById("batchStats").innerHTML =
+        `<div class="stat-box"><div class="stat-label">Total tickets</div><div class="stat-val">${s.total ?? 0}</div></div>` +
+        `<div class="stat-box"><div class="stat-label">Severidad P1</div><div class="stat-val">${s.p1Count ?? 0}</div></div>` +
+        `<div class="stat-box"><div class="stat-label">Riesgo SLA HIGH</div><div class="stat-val">${s.highRiskCount ?? 0}</div></div>` +
+        `<div class="stat-box"><div class="stat-label">Risk Score Promedio</div><div class="stat-val">${s.averageRiskScore ?? 0}</div></div>`;
+      document.getElementById("batchItems").innerHTML = (data.results || [])
+        .map((r, idx) => {
+          const tr = r.triage;
+          return `<div class="batch-item">` +
+            `<span class="badge ${tr.slaRisk}">${tr.slaRisk}</span> ` +
+            `<strong>#${idx + 1} [${tr.severity}]</strong> ${r.input.summary} \u2014 ` +
+            `Score: <strong>${tr.riskScore}/100</strong> | Margen SLA: <strong>${tr.slaMarginMinutes} min</strong>` +
+            `</div>`;
+        })
+        .join("");
+      document.getElementById("batchJsonOut").textContent = JSON.stringify(data, null, 2);
     }
   </script>
 </body>
