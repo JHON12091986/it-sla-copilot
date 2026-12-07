@@ -16,13 +16,14 @@
     .HIGH { background: #dc2626; color: #fff; }
     .MEDIUM { background: #d97706; color: #fff; }
     .LOW { background: #16a34a; color: #fff; }
+    ol { padding-left: 20px; line-height: 1.5; }
     pre { background: #090d16; padding: 14px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>IT-SLA & Asset Triage Copilot</h1>
-    <p>Motor modular de triaje, riesgo de SLA, margen de resolución y similitud histórica.</p>
+    <p>Motor modular de triaje, riesgo de SLA, margen de resolución, confianza y plan de acción.</p>
     <div class="card">
       <label for="summary">Resumen del incidente</label>
       <input id="summary" value="Servidor principal caído por timeout en BD" />
@@ -42,6 +43,10 @@
     <div id="result" class="card" style="display:none;">
       <div id="summaryBadges"></div>
       <p id="actionText"></p>
+      <div>
+        <strong>Plan de acción sugerido:</strong>
+        <ol id="planList"></ol>
+      </div>
       <pre id="jsonOut"></pre>
     </div>
   </div>
@@ -68,13 +73,17 @@
       });
       const data = await res.json();
       const t = data.triage;
+      const confPct = Math.round((t.confidence || 0) * 100);
       document.getElementById("result").style.display = "block";
       document.getElementById("summaryBadges").innerHTML =
         `<span class="badge ${t.slaRisk}">SLA RISK: ${t.slaRisk}</span> ` +
         `<strong>Severidad:</strong> ${t.severity} | ` +
         `<strong>Risk Score:</strong> ${t.riskScore}/100 | ` +
+        `<strong>Confianza:</strong> ${confPct}% | ` +
         `<strong>Margen SLA:</strong> ${t.slaMarginMinutes} min (ETA: ${t.estimatedFixMinutes} min)`;
       document.getElementById("actionText").innerHTML = `<strong>Acción recomendada:</strong> ${t.recommendedAction}`;
+      const planItems = (t.actionPlan || []).map(step => `<li>${step}</li>`).join("");
+      document.getElementById("planList").innerHTML = planItems;
       document.getElementById("jsonOut").textContent = JSON.stringify(data, null, 2);
     }
   </script>
