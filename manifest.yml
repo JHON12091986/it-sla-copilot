@@ -1,16 +1,17 @@
-modules:
+﻿modules:
   jira:issuePanel:
     - key: it-sla-asset-triage-panel
-      resolver:
-        function: resolver
+      function: resolver
       title: IT-SLA & Asset Triage Copilot
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   function:
     - key: resolver
       handler: resolvers/triageResolver.handler
-app:
-  id: ari:cloud:ecosystem::app/772b737b-b701-4604-b5e0-68a4f73d85a1
 permissions:
   scopes:
     - read:jira-work
     - write:jira-work
+app:
+  id: ari:cloud:ecosystem::app/772b737b-b701-4604-b5e0-68a4f73d85a1
+  runtime:
+    name: nodejs22.x
