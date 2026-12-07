@@ -64,6 +64,9 @@ class TestTriageAPI(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         data = res.json()
         self.assertEqual(data["count"], 2)
+        self.assertIn("summaryStats", data)
+        self.assertEqual(data["summaryStats"]["total"], 2)
+        self.assertEqual(data["summaryStats"]["p1Count"], 1)
         self.assertEqual(data["results"][0]["triage"]["severity"], "P1")
         self.assertEqual(data["results"][1]["triage"]["severity"], "P3")
 

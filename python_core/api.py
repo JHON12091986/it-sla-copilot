@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from triage_engine import triage_ticket
 
-app = FastAPI(title="IT-SLA & Asset Triage Copilot API", version="0.2.0")
+app = FastAPI(title="IT-SLA & Asset Triage Copilot API", version="0.3.0")
 
 UI_PATH = Path(__file__).resolve().parent.parent / "static" / "ui" / "index.html"
 
@@ -43,7 +43,21 @@ def create_triage(payload: TriageRequest) -> Dict[str, Any]:
 @app.post("/triage/batch")
 def create_batch_triage(payload: BatchTriageRequest) -> Dict[str, Any]:
     results = [triage_ticket(item.model_dump()) for item in payload.tickets]
+    total = len(results)
+    p1_count = sum(1 for r in results if r["triage"]["severity"] == "P1")
+    high_risk_count = sum(1 for r in results if r["triage"]["slaRisk"] == "HIGH")
+    avg_risk = round(
+        sum(r["triage"]["riskScore"] for r in results) / total,
+        1,
+    ) if total else 0.0
+
     return {
-        "count": len(results),
+        "count": total,
+        "summaryStats": {
+            "total": total,
+            "p1Count": p1_count,
+            "highRiskCount": high_risk_count,
+            "averageRiskScore": avg_risk,
+        },
         "results": results,
     }
