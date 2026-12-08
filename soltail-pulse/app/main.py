@@ -102,7 +102,7 @@ async def analyze_token(mint: str) -> Dict[str, Any]:
     health = evaluate_token_health(
         mint=clean_mint,
         cg_payload=cg_data,
-        top_holders_share_pct=holders_info["top_holders_share_pct"],
+        top_holders_share_pct=holders_info["top_holders_share_pct"],`n        rpc_limited=bool(rpc_warning),
     )
     if rpc_warning:
         health["signals"].append(rpc_warning)
@@ -172,3 +172,4 @@ async def action_scan_post(mint: str = Query(default="")) -> Dict[str, Any]:
         "message": f"{h['symbol']} ({h['name']}) Health Score: {h['health_score']}/100 [{h['verdict']}] | Liquidity: ${h['liquidity_usd']:,.0f} | Top-10 Holders: {h['top_holders_share_pct']}%",
         "report": h,
     }
+
