@@ -1,0 +1,15 @@
+﻿services:
+  - type: web
+    name: soltail-pulse
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: COINGECKO_API_KEY
+        sync: false
+      - key: COINGECKO_PLAN
+        value: pro
+      - key: SOLANA_RPC_URL
+        value: https://api.mainnet-beta.solana.com
