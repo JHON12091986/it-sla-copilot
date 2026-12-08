@@ -1,0 +1,56 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolTail Pulse — Solana Long-Tail Intelligence</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/static/icon.svg" alt="SolTail Pulse" class="logo" />
+      <div>
+        <h1>SolTail Pulse</h1>
+        <p class="subtitle">Solana Long-Tail Token & Wallet Risk Copilot • CoinGecko API + RPC</p>
+      </div>
+    </div>
+    <div class="wallet-bar">
+      <span id="planBadge" class="badge">MODE: LOADING...</span>
+      <button id="connectPhantomBtn" class="btn btn-primary">Connect Phantom</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card search-card">
+      <h2>1. Token Mint Risk & Liquidity Scanner</h2>
+      <p class="hint">Paste any Solana SPL token mint address or pick a live trending pool below.</p>
+      <div class="row">
+        <input id="mintInput" type="text" placeholder="e.g. DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 (BONK)" />
+        <button id="scanMintBtn" class="btn btn-primary">Analyze Token</button>
+      </div>
+      <div id="tokenResult" class="result-box empty">Enter a Solana token mint to see Health Score, Liquidity/FDV, 24h Volume, and Top-10 Holder Share.</div>
+    </section>
+
+    <section class="card search-card">
+      <h2>2. Solana Wallet Inspector</h2>
+      <p class="hint">Inspect SOL balance and SPL token accounts for any address (or use your connected Phantom wallet).</p>
+      <div class="row">
+        <input id="walletInput" type="text" placeholder="Solana public address..." />
+        <button id="scanWalletBtn" class="btn btn-secondary">Inspect Wallet</button>
+      </div>
+      <div id="walletResult" class="result-box empty">No wallet inspected yet.</div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>3. Live Solana Trending Pools (CoinGecko Onchain)</h2>
+        <button id="refreshTrendingBtn" class="btn btn-secondary">Refresh Pools</button>
+      </div>
+      <div id="trendingList" class="grid">Loading trending Solana pools...</div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
