@@ -51,7 +51,7 @@ class TestTriageEngine(unittest.TestCase):
     def test_routine_inventory_documentation_stays_p3_low(self):
         res = triage_ticket({
             "summary": "Actualización de documentación de inventario de activos",
-            "description": "Tarea rutinaria sin impacto en producción",
+            "description": "Tarea rutinaria de catálogo de equipos y respaldo",
             "assetCriticality": "low",
             "minutesRemaining": 480,
         })

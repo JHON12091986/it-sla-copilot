@@ -1,4 +1,5 @@
 ﻿import Resolver from "@forge/resolver";
+import api, { route } from "@forge/api";
 
 const resolver = new Resolver();
 
@@ -12,6 +13,42 @@ function tokenize(text) {
   );
 }
 
+function extractPlainTextFromAdf(adf) {
+  if (!adf) return "";
+  if (typeof adf === "string") return adf;
+  if (Array.isArray(adf)) return adf.map(extractPlainTextFromAdf).join(" ");
+  if (typeof adf === "object") {
+    const parts = [];
+    if (typeof adf.text === "string") parts.push(adf.text);
+    if (Array.isArray(adf.content)) parts.push(extractPlainTextFromAdf(adf.content));
+    return parts.join(" ");
+  }
+  return "";
+}
+
+async function fetchIssueContextIfNeeded(issueKey, summary, description) {
+  if (!issueKey || (summary && description)) {
+    return { summary, description };
+  }
+  try {
+    const response = await api.asApp().requestJira(
+      route`/rest/api/3/issue/${issueKey}?fields=summary,description,priority`
+    );
+    if (!response.ok) {
+      return { summary, description };
+    }
+    const data = await response.json();
+    const fetchedSummary = data?.fields?.summary || "";
+    const fetchedDescription = extractPlainTextFromAdf(data?.fields?.description);
+    return {
+      summary: summary || fetchedSummary,
+      description: description || fetchedDescription,
+    };
+  } catch {
+    return { summary, description };
+  }
+}
+
 function findSimilar(summary, description, history = []) {
   if (!Array.isArray(history) || history.length === 0) return [];
   const target = tokenize(`${summary} ${description}`);
@@ -19,6 +56,7 @@ function findSimilar(summary, description, history = []) {
 
   return history
     .map((item) => {
+      if (!item || typeof item !== "object") return null;
       const hist = tokenize(`${item.summary || ""} ${item.description || ""}`);
       if (hist.size === 0) return null;
       const union = new Set([...target, ...hist]);
@@ -42,11 +80,21 @@ function findSimilar(summary, description, history = []) {
 }
 
 resolver.define("triageIssue", async (req) => {
-  const payload = req?.payload || {};
-  const summary = String(payload.summary || "");
-  const description = String(payload.description || "");
-  const criticality = String(payload.assetCriticality || "medium").toLowerCase();
-  const minutesRemaining = Number(payload.minutesRemaining ?? 120);
+  const payload = req?.payload && typeof req.payload === "object" ? req.payload : {};
+  const issueKey = payload.issueKey || req?.context?.extension?.issue?.key || "";
+
+  let summary = String(payload.summary || "").trim();
+  let description = String(payload.description || "").trim();
+
+  ({ summary, description } = await fetchIssueContextIfNeeded(issueKey, summary, description));
+
+  const rawCriticality = String(payload.assetCriticality || "medium").toLowerCase().trim();
+  const criticality = ["critical", "high", "medium", "low"].includes(rawCriticality)
+    ? rawCriticality
+    : "medium";
+
+  const parsedMinutes = Number(payload.minutesRemaining);
+  const minutesRemaining = Number.isFinite(parsedMinutes) ? parsedMinutes : 120;
   const history = Array.isArray(payload.history) ? payload.history : [];
 
   const text = `${summary} ${description}`
@@ -54,8 +102,12 @@ resolver.define("triageIssue", async (req) => {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-  const p1Matches = text.match(/\b(?:down|outage|caido|caida|critico|critica|security|seguridad|ransomware|data loss)\b/g) || [];
-  const p2Matches = text.match(/\b(?:degraded|slow|lento|error|timeout|sla|breach|bloqueo|conexiones)\b/g) || [];
+  const p1Matches =
+    text.match(
+      /\b(?:down|outage|caido|caida|critico|critica|security|seguridad|ransomware|data loss)\b/g
+    ) || [];
+  const p2Matches =
+    text.match(/\b(?:degraded|slow|lento|error|timeout|sla|breach|bloqueo|conexiones)\b/g) || [];
 
   const severity = p1Matches.length > 0 ? "P1" : p2Matches.length > 0 ? "P2" : "P3";
   const signals = p1Matches.length > 0 ? p1Matches.length : p2Matches.length;
@@ -107,6 +159,7 @@ resolver.define("triageIssue", async (req) => {
   ];
 
   return {
+    issueKey,
     severity,
     riskScore,
     slaRisk,
